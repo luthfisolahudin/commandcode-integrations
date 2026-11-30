@@ -17,7 +17,6 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.21.0",
   "scripts": {
     "check": "node scripts/verify-upstream.ts && pnpm run typecheck && pnpm run test:packages && pnpm run check:boundaries && pnpm run check:catalog && pnpm run report -- --check && pnpm run doctor",
     "typecheck": "tsc -p tsconfig.json",
@@ -48,7 +47,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.21.0+sha512-Zv2CeO4ok1zpUXktNDZ/869cQyonVkRYIwKVM4NbjaUpu+C+UTCv1W7QcT+4eJ5Hutgtk71a4v5UsVVi1idu8A==",
+      "version": "12.23.0",
       "onFail": "error"
     }
   }
