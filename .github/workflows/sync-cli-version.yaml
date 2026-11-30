@@ -19,19 +19,16 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Versions come from the repo: .node-version pins Node and
-      # package.json#devEngines.packageManager pins pnpm (version + integrity).
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      # One action sets up pnpm AND Node: pnpm comes from
+      # package.json#devEngines.packageManager (version + integrity), Node from
+      # .node-version. require-lockfile installs with --frozen-lockfile and fails
+      # when no lockfile exists.
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
+          cache: 'true'
+          require-lockfile: 'true'
 
       - name: Sync
         id: sync
@@ -47,6 +44,7 @@ jobs:
         if: steps.sync.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           branch=chore/sync-cli-version
@@ -57,22 +55,27 @@ jobs:
             exit 1
           fi
 
+          title="chore(cli): sync Command Code CLI version to $version"
+          body="Automated by the \`sync-cli-version\` workflow; \`pnpm check\` runs on the pull request."
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # -B keeps this idempotent even if the runner already has the branch.
           git checkout -B "$branch"
           git add packages/provider/src/cliVersion.ts
-          git commit -m "chore(cli): sync Command Code CLI version to $version"
+          git commit -m "$title"
           git push --force origin "$branch"
 
           number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
           # `--jq` prints the literal `null` for an empty list, which is non-empty text.
           if [ -n "$number" ] && [ "$number" != "null" ]; then
-            gh pr edit "$number" --title "chore(cli): sync Command Code CLI version to $version"
-          else
-            gh pr create --base main --head "$branch" \
-              --title "chore(cli): sync Command Code CLI version to $version" \
-              --body "Automated by the \`sync-cli-version\` workflow; \`pnpm check\` runs on the pull request."
+            gh pr edit "$number" --title "$title" --body "$body"
+          elif ! gh pr create --base "$BASE" --head "$branch" --title "$title" --body "$body"; then
+            # The push above already landed, so the branch survives this failure
+            # and the next run opens the pull request once the setting is back.
+            echo "::error::Could not open the pull request. GITHUB_TOKEN may not create pull requests in this repository."
+            echo "Enable Settings -> Actions -> General -> 'Allow GitHub Actions to create and approve pull requests', then re-run this workflow to open it." >&2
+            exit 1
           fi
 
       - name: Nothing to sync
