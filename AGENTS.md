@@ -17,6 +17,7 @@ The client catalog declares context, modalities, efforts and per-1M prices; the 
 - `docs/DESIGN.md` — why membership, metadata and behaviour are three questions.
 - `docs/STRUCTURE.md` — the package cut and the import matrix.
 - `docs/SYNC.md` — how a provider repo takes template updates.
+- `docs/SYNC-CLI-VERSION.md` — the daily CLI version bump, and the two repository settings it needs.
 - `docs/ADDING-A-PROVIDER.md` — the long form of the `add-provider` skill.
 - `docs/THINKING.md` — declared formats, measured efforts, and the evidence rule.
 - `docs/AUDITING.md` — how to check a catalog against the vendor, and why a hint never decides a capability.
