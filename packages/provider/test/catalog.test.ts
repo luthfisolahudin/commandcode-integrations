@@ -206,3 +206,40 @@ test("discovery distinguishes a valid empty catalog from a partial outage", asyn
 	fetch.mock.mockImplementation(async (url: string) => url.endsWith("?view=client") ? Response.json(client) : new Response(null, { status: 503 }));
 	await assert.rejects(discover(context), /incomplete CommandCode catalog/);
 });
+
+test("the ZDR pin is opt-in per model and follows the catalog flag", () => {
+	// The hook is what both hosts receive, so this is the fact that reaches the wire.
+	// `zdr: true` is a capability, not a price promise: the vendor's *extra* models
+	// cost more under the pin and the catalog cannot tell them apart, so the pack
+	// must not blanket-apply the header to every capable model.
+	const normalize = commandCodePack.hooks?.normalize;
+	assert.ok(normalize);
+	const zdrCapable = mergeCatalog(client, publicModels).filter((record) => record.zdr === true);
+	const pinned = zdrCapable.filter((record) => normalize(record)?.requestHeaders !== undefined);
+	assert.ok(zdrCapable.length > pinned.length, "the header is applied to every ZDR-capable model");
+	assert.deepEqual(pinned.map((record) => record.id), ["deepseek/deepseek-v4.1-flash"]);
+	const proven = zdrCapable.find((record) => record.id === "deepseek/deepseek-v4.1-flash");
+	assert.deepEqual(proven === undefined ? undefined : normalize(proven)?.requestHeaders, {
+		"x-cmd-zdr": "1",
+	});
+});
+
+test("a model that loses the ZDR flag loses the header with it", () => {
+	// The pin is fail-closed: sending it to a model with no ZDR upstream answers
+	// 422 instead of falling back, so the flag has to gate the header.
+	const normalize = commandCodePack.hooks?.normalize;
+	assert.ok(normalize);
+	const proven = mergeCatalog(client, publicModels).find((r) => r.id === "deepseek/deepseek-v4.1-flash");
+	assert.ok(proven);
+	assert.equal(normalize({ ...proven, zdr: false })?.requestHeaders, undefined);
+});
+
+test("a model outside the proven list is never pinned", () => {
+	const normalize = commandCodePack.hooks?.normalize;
+	assert.ok(normalize);
+	const other = mergeCatalog(client, publicModels).find(
+		(record) => record.zdr === true && record.id !== "deepseek/deepseek-v4.1-flash",
+	);
+	assert.ok(other);
+	assert.equal(normalize(other)?.requestHeaders, undefined);
+});

@@ -38,15 +38,18 @@ Repo-owned. Things a future reader would otherwise rediscover the hard way.
   upstream or answers `422 cmd_zdr_no_providers`. A model declared `zdr: false` may
   still succeed (observed on `MiniMaxAI/MiniMax-M3`), so a live 200 is the only
   proof of ZDR coverage.
-- **This integration captures `zdr` but does not enforce it.** `mergeCatalog`
-  forwards the flag into `fixtures/catalog.json`, and that is the end of it:
-  `ModelFacts` has no header field, so the Pi and OpenCode projections cannot turn
-  it into an `x-cmd-zdr` request header without an upstream `ai-integrations`
-  change. Until then, a ZDR session in Pi is configured by hand through
-  `~/.pi/agent/models.json` — `modelOverrides` accepts per-model `headers` for
-  extension-provided models. Filtering the picker to ZDR-capable models is not
-  available at all, so the *included vs extra cost* distinction in the vendor's
-  docs is invisible here.
+- **`zdr` is enforced per model, not globally.** `hooks.normalize` attaches
+  `requestHeaders: { "x-cmd-zdr": "1" }` to the ids in the pack's proven list,
+  and both hosts send the pin on every request for those. The flag alone is not
+  enough to join: `zdr: true` is a capability, and the vendor splits capable
+  models into *included* (same rate) and *extra* (pricier upstream, metered at
+  the plan's default allowance) without saying which is which. A model joins
+  the list only after the two rates are measured equal, so the pin cannot
+  silently raise cost. A model that loses the flag loses the header with it,
+  because the pin is fail-closed with `422 cmd_zdr_no_providers`.
+  `deepseek/deepseek-v4.1-flash` is the current entry; `docs/EVIDENCE.md` holds
+  the measurement. Filtering the picker to ZDR-capable models is still not
+  available, so the *included vs extra* split stays invisible in the UI.
 - **Prices are off-peak.** DeepSeek models cost roughly double for 7 hours a day
   (01–04 and 06–10 UTC, Mon–Fri) and the catalog marks nothing. See
   `docs/EVIDENCE.md` for the rates.

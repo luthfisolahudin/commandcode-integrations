@@ -9,6 +9,31 @@ const BASE_URL = "https://api.commandcode.ai/provider/v1";
 const USER_AGENT = "commandcode-integrations/0.1";
 const SCHEMA_VERSION = 1;
 
+/**
+ * The wire signal for zero data retention, the same one `CMD_ZDR=1` sets.
+ *
+ * Requesting it is fail-closed: if no ZDR-capable upstream is available the
+ * route answers `422 cmd_zdr_no_providers` instead of falling back to a
+ * retaining one. See `docs/REPO.md` and `docs/EVIDENCE.md`.
+ */
+const ZDR_HEADERS: Readonly<Record<string, string>> = { "x-cmd-zdr": "1" };
+
+/**
+ * Models that always request ZDR.
+ *
+ * `zdr: true` in the catalog is a capability, not a price promise: the vendor
+ * splits those models into *included* (same rate, same plan usage) and *extra*
+ * (pass-through pricing, metered at the plan's default allowance), and the
+ * catalog does not say which. Sending the pin everywhere would silently move
+ * the extra ones onto a pricier upstream, so a model joins this list only once
+ * it is proven to cost the same either way.
+ *
+ * `deepseek/deepseek-v4.1-flash` is proven: measured 2026-12-02 at the identical
+ * per-token rate with and without the header. Every other id waits for the same
+ * measurement.
+ */
+const ZDR_ALWAYS: ReadonlySet<string> = new Set(["deepseek/deepseek-v4.1-flash"]);
+
 async function fetchJson(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<unknown> {
 	const response = await fetch(url, { headers, signal });
 	if (!response.ok) throw new Error(`${url} responded ${response.status}`);
@@ -100,6 +125,10 @@ export const commandCodePack = definePack({
 				reasoning: efforts.length > 0,
 				thinkingCanDisable: efforts.includes("off"),
 				...(pricing === undefined ? {} : { cost: pricing }),
+				// Only a model on the proven list, and only while the catalog still
+				// declares it ZDR-capable: withdrawing the capability has to withdraw the
+				// header with it, or the request would answer 422 instead of running.
+				...(ZDR_ALWAYS.has(String(record.id)) && record.zdr === true ? { requestHeaders: ZDR_HEADERS } : {}),
 			};
 		},
 		quota(context) {
