@@ -105,9 +105,10 @@ function mergeFacts(pack: Pack, record: RawRecord, fallback = false): MergedFact
 		thinkingCanDisable: firstDefined(catalog.thinkingCanDisable, curated.thinkingCanDisable),
 		efforts: firstDefined(curated.efforts, catalog.efforts),
 		api: firstDefined(catalog.api, curated.api),
+		requestHeaders: firstDefined(catalog.requestHeaders, curated.requestHeaders),
 		availability: firstDefined(catalog.availability, curated.availability) ?? "unknown",
 	};
-	for (const key of ["name", "contextWindow", "maxOutput", "tools", "thinkingFormat", "thinkingCanDisable", "api", "efforts"] as const) {
+	for (const key of ["name", "contextWindow", "maxOutput", "tools", "thinkingFormat", "thinkingCanDisable", "api", "efforts", "requestHeaders"] as const) {
 		if (effective[key] === undefined) delete effective[key];
 	}
 
@@ -220,6 +221,9 @@ export function buildModel(pack: Pack, merged: MergedFacts, options: BuildOption
 	};
 	if (tools !== undefined) model.tools = tools;
 	if (routedApi !== undefined) model.api = routedApi;
+	if (effective.requestHeaders !== undefined && Object.keys(effective.requestHeaders).length > 0) {
+		model.requestHeaders = { ...effective.requestHeaders };
+	}
 
 	const excluded = exclusionReason({ pack, modelId: model.id, availability: model.availability });
 	if (excluded !== undefined) model.excluded = { reason: excluded };

@@ -74,6 +74,19 @@ test("curated facts fill what the catalog cannot express", () => {
 	assert.equal(model?.name, "Curated Name");
 });
 
+test("a curated request header reaches the projected model", () => {
+	const pack = definePack({
+		...tierA(),
+		curated: { "chat-plain": { requestHeaders: { "x-cmd-zdr": "1" } } },
+	});
+	const [model] = buildModels(pack, RECORDS).filter((entry) => entry.id === "chat-plain");
+	assert.deepEqual(model?.requestHeaders, { "x-cmd-zdr": "1" });
+	// A model with no declared header carries no field at all, so a host cannot
+	// mistake an empty object for an intentional one.
+	const [other] = buildModels(pack, RECORDS).filter((entry) => entry.id === "chat-vision");
+	assert.equal(other?.requestHeaders, undefined);
+});
+
 test("models.dev only fills a gap, never overrides the catalog", () => {
 	const index = buildModelIndex({
 		p: { models: { "chat-vision": { limit: { context: 8_192, output: 1_024 } } } },

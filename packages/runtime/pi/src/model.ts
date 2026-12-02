@@ -18,6 +18,8 @@ export interface PiModel {
 	maxTokens: number;
 	thinkingLevelMap?: Record<string, string | null>;
 	compat?: Record<string, unknown>;
+	/** Sent as request headers on every call for this model. */
+	headers?: Record<string, string>;
 }
 
 export const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
@@ -65,6 +67,7 @@ export function toPiModel(model: NormalizedModel, options: ProjectOptions): PiMo
 		cost: { ...model.cost },
 		contextWindow: model.contextWindow,
 		maxTokens: model.maxOutput,
+		...(model.requestHeaders === undefined ? {} : { headers: { ...model.requestHeaders } }),
 	};
 
 	if (!model.reasoning) return projected;

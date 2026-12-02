@@ -97,3 +97,9 @@ test("a keyless provider omits apiKey instead of carrying undefined", () => {
 	assert.equal(Object.hasOwn(settings, "apiKey"), false);
 	assert.equal(JSON.stringify({ settings }).includes("undefined"), false);
 });
+
+test("a request header on the model survives projection", () => {
+	const projected = toOpencodeModel(model({ requestHeaders: { "x-cmd-zdr": "1" } }));
+	assert.deepEqual(projected?.headers, { "x-cmd-zdr": "1" });
+	assert.equal(toOpencodeModel(model())?.headers, undefined);
+});

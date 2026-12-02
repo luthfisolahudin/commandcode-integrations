@@ -27,6 +27,12 @@ export interface ModelFacts {
 	api?: string;
 	/** Effort levels the provider's own catalog declares. */
 	efforts?: string[];
+	/**
+	 * Headers every request for this model must carry. A provider that exposes a
+	 * per-model routing guarantee on the wire, such as a retention pin, expresses it
+	 * here rather than in an adapter.
+	 */
+	requestHeaders?: Record<string, string>;
 	/** Explicit USD per 1M override; beats the models.dev hint. */
 	cost?: Partial<ModelCost>;
 }
@@ -71,6 +77,8 @@ export interface NormalizedModel {
 	thinking: ThinkingFacts;
 	/** Wire API for this model when the provider mixes routes. */
 	api?: string;
+	/** Headers every request for this model must carry. Absent means none. */
+	requestHeaders?: Record<string, string>;
 	cost: ModelCost;
 	availability: Availability;
 	provenance: Provenance;
