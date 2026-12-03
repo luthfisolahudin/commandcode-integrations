@@ -853,7 +853,8 @@
       ],
       "supported_endpoints": [
         "/chat/completions",
-        "/responses"
+        "/responses",
+        "/messages"
       ],
       "protocol": "openai-completions",
       "protocolReason": "chat-supported",
@@ -939,7 +940,8 @@
       ],
       "supported_endpoints": [
         "/chat/completions",
-        "/responses"
+        "/responses",
+        "/messages"
       ],
       "protocol": "openai-completions",
       "protocolReason": "chat-supported",
@@ -1057,7 +1059,8 @@
       ],
       "supported_endpoints": [
         "/chat/completions",
-        "/responses"
+        "/responses",
+        "/messages"
       ],
       "protocol": "openai-completions",
       "protocolReason": "chat-supported",
@@ -1185,7 +1188,8 @@
         "max"
       ],
       "supported_endpoints": [
-        "/chat/completions"
+        "/chat/completions",
+        "/messages"
       ],
       "protocol": "openai-completions",
       "protocolReason": "chat-supported",
@@ -1225,6 +1229,35 @@
         "input": 0.37,
         "output": 1.25,
         "cacheRead": 0.075
+      }
+    },
+    {
+      "id": "zai-org/GLM-5.4",
+      "name": "GLM-5.4",
+      "context_length": 1000000,
+      "maxOutputTokens": 128000,
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoningEfforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "/chat/completions",
+        "/responses"
+      ],
+      "protocol": "openai-completions",
+      "protocolReason": "chat-supported",
+      "hidden": false,
+      "minimumPlan": "individual-goat",
+      "zdr": true,
+      "pricing": {
+        "input": 1.4,
+        "output": 4.4,
+        "cacheRead": 0.26
       }
     },
     {
@@ -1352,6 +1385,36 @@
         "input": 1,
         "output": 3.2,
         "cacheRead": 0.2
+      }
+    },
+    {
+      "id": "minimax/minimax-m4",
+      "name": "MiniMax M4",
+      "context_length": 1000000,
+      "maxOutputTokens": null,
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_endpoints": [
+        "/chat/completions"
+      ],
+      "protocol": "openai-completions",
+      "protocolReason": "chat-supported",
+      "hidden": false,
+      "minimumPlan": "individual-go",
+      "zdr": true,
+      "pricing": {
+        "input": 0.8,
+        "output": 3.1,
+        "cacheRead": 0.05
       }
     },
     {
@@ -1916,8 +1979,8 @@
       }
     },
     {
-      "id": "stepfun/Step-5-Preview",
-      "name": "Step 5 Preview",
+      "id": "stepfun/Step-5",
+      "name": "Step 5",
       "context_length": 1000000,
       "maxOutputTokens": null,
       "inputModalities": [
@@ -1927,21 +1990,22 @@
       "reasoningEfforts": [
         "low",
         "medium",
-        "high"
+        "high",
+        "xhigh",
+        "max"
       ],
       "supported_endpoints": [
-        "/chat/completions",
-        "/responses"
+        "/chat/completions"
       ],
       "protocol": "openai-completions",
       "protocolReason": "chat-supported",
       "hidden": false,
-      "minimumPlan": "individual-go",
+      "minimumPlan": "individual-goat",
       "zdr": false,
       "pricing": {
         "input": 1,
         "output": 2.7,
-        "cacheRead": 0.05
+        "cacheRead": 0.1
       }
     },
     {
@@ -2986,6 +3050,37 @@
         "input": 1.36,
         "output": 4.18,
         "cacheRead": 0.14
+      }
+    },
+    {
+      "id": "amazon/ergo-1.0",
+      "name": "Ergo 1.0",
+      "context_length": 1048576,
+      "maxOutputTokens": 131072,
+      "inputModalities": [
+        "text"
+      ],
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_endpoints": [
+        "/chat/completions",
+        "/responses"
+      ],
+      "protocol": "openai-completions",
+      "protocolReason": "chat-supported",
+      "hidden": false,
+      "minimumPlan": "individual-go",
+      "zdr": true,
+      "pricing": {
+        "input": 1,
+        "output": 3,
+        "cacheRead": 0.03,
+        "cacheWrite": 1.25
       }
     }
   ]
