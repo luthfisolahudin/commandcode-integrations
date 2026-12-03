@@ -37,6 +37,16 @@ test("curated keys must agree with their id", () => {
 	assert.throws(() => validatePack({ ...basePack(), curated: { a: { id: "b" } } }), /disagrees/);
 });
 
+test("a curated request header must be a named string", () => {
+	assert.throws(
+		() => validatePack({ ...basePack(), curated: { a: { requestHeaders: { "": "1" } } } }),
+		/no name/,
+	);
+	assert.doesNotThrow(() =>
+		validatePack({ ...basePack(), curated: { a: { requestHeaders: { "x-cmd-zdr": "1" } } } }),
+	);
+});
+
 test("an invalid non-chat regex is rejected at import time", () => {
 	assert.throws(() => validatePack({ ...basePack(), filter: { nonChatPattern: "[" } }), /regex/);
 });

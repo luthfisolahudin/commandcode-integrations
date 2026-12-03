@@ -146,3 +146,11 @@ test("a routed model api overrides the host default", () => {
 	assert.equal(projected?.api, "anthropic-messages");
 	assert.equal(toPiModel(model(), HOST)?.api, "openai-completions");
 });
+
+test("a request header on the model survives projection", () => {
+	const projected = toPiModel(model({ requestHeaders: { "x-cmd-zdr": "1" } }), HOST);
+	assert.deepEqual(projected?.headers, { "x-cmd-zdr": "1" });
+	// No header fact means no field, so a host cannot read an empty object as a
+	// deliberate override.
+	assert.equal(toPiModel(model(), HOST)?.headers, undefined);
+});

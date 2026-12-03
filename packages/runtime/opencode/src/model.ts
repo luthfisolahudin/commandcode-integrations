@@ -54,6 +54,7 @@ export function toOpencodeModel(
 		...Model.Info.default(Provider.ID.make(model.providerId), Model.ID.make(model.id)),
 		name: model.name,
 		package: pkg,
+		...(model.requestHeaders === undefined ? {} : { headers: { ...model.requestHeaders } }),
 		capabilities: { tools: model.tools === true, input: [...model.input], output: [...model.output] },
 		limit: { context: model.contextWindow, output: model.maxOutput },
 		variants,

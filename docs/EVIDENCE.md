@@ -71,6 +71,16 @@ fallback. The public list does not carry the field, so a public-only model is
 - Two models flipped `zdr: false → true` since the previous capture:
   `z-ai/glm-5.3-flashx` and `tencent/hy4-preview`. The flag follows monthly
   provider agreements, so it moves without a model change.
+- **2026-12-02: the pin is free on `deepseek/deepseek-v4.1-flash`.** Two runs of
+  the same prompt, one with `x-cmd-zdr: 1` and one without, on CLI 1.93.5. The
+  client library priced each from the catalog rates and the two agreed to the
+  last digit with the off-peak formula
+  (`(input - cacheRead) * 0.15 + output * 0.60 + cacheRead * 0.003`):
+  `$0.002985828` at 21,878 / 5,376 / 824 tokens with the header and `$0.003741186`
+  at 21,871 / 512 / 893 without. The difference is token count, not rate. Both
+  runs sat outside the peak window, so both are off-peak. That is what puts this
+  id in the pack's `ZDR_ALWAYS` list; the other ZDR-capable models are unmeasured
+  and must not be added on the strength of the flag alone.
 
 ## Effort values are per route
 

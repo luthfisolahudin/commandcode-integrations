@@ -3,7 +3,7 @@ import type { ModelFacts, NormalizedModel, RawRecord } from "./record.ts";
 import { PI_THINKING_FORMATS } from "./thinking.ts";
 
 /** Bump when a pack needs new fields or renamed hooks. `provider-doctor` checks it. */
-export const PACK_SCHEMA_VERSION = 2;
+export const PACK_SCHEMA_VERSION = 3;
 
 /**
  * Dotted-path aliases: where this provider puts each fact, most specific first.
@@ -172,6 +172,12 @@ export function validatePack(pack: Pack): void {
 	for (const [modelId, facts] of Object.entries(pack.curated ?? {})) {
 		if (facts.id !== undefined && facts.id !== modelId) {
 			throw new Error(`pack "${pack.id}": curated key "${modelId}" disagrees with its id "${facts.id}"`);
+		}
+		for (const [name, value] of Object.entries(facts.requestHeaders ?? {})) {
+			if (name.trim().length === 0) throw new Error(`pack "${pack.id}": curated "${modelId}" has a header with no name`);
+			if (typeof value !== "string") {
+				throw new Error(`pack "${pack.id}": curated "${modelId}" header "${name}" must be a string`);
+			}
 		}
 	}
 	for (const file of pack.auth?.keyFiles ?? []) {
