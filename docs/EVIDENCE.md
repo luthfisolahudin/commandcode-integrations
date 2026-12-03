@@ -1,6 +1,6 @@
 # Evidence log — Command Code
 
-## Catalog shape (2026-11-24)
+## Catalog shape (captured 2026-12-03)
 
 Two views, merged by model id:
 
@@ -10,18 +10,33 @@ Two views, merged by model id:
 | Public list | `GET /models` | `supported_endpoints`, which decides the wire protocol |
 
 - Client catalog: `schemaVersion: 1`, `catalogVersion` (a commit-like hash),
-  `refreshAfterSeconds: 900`, 122 entries before filtering.
-- Public list: 105 models.
-- Merged fixture: **105 models** — 12 `anthropic-messages`, 93 `openai-completions`,
+  `refreshAfterSeconds: 900`, 126 entries before filtering.
+- Public list: 108 models.
+- Merged fixture: **108 models** — 12 `anthropic-messages`, 96 `openai-completions`,
   0 `openai-responses`. The two views currently agree on membership in both
   directions: no public-only and no client-only ids.
-- `reasoningEfforts` values present: `off` 9, `low` 72, `medium` 62, `high` 72,
-  `xhigh` 44, `max` 38. **27 models declare no effort** — they get no menu.
+- `reasoningEfforts` values present: `off` 9, `low` 75, `medium` 64, `high` 75,
+  `xhigh` 47, `max` 42. **27 models declare no effort** — they get no menu.
 - Hidden entries are dropped at merge time; `minimumPlan` is kept for reference but
   does not route (a plan-gated model answers 403, which is not a routing failure).
 - Re-captured on 2026-11-24 from 113 → 122 client entries: 1 new hidden model
   (`thinkingmachines/inkling-2-small:free`), 8 new visible models, 0 removed, and
   0 changes to any shared model's effort levels, context window or price.
+- Re-captured on 2026-12-03: `catalogVersion` `014c3c66…` → `d148d328…`, 122 → 126
+  client entries, 105 → 108 public models, 17 → 18 hidden, merged fixture
+  **105 → 108 models** — 12 `anthropic-messages`, 96 `openai-completions`, 0
+  `openai-responses`. Three new visible ids appeared and none was retired:
+  `amazon/ergo-1.0` ($1/$3), `minimax/minimax-m4` ($0.8/$3.1) and
+  `zai-org/GLM-5.4` ($1.4/$4.4). `stepfun/Step-5` replaces `Step-5-Preview`
+  (the old id survives as a hidden entry, which is why nothing was removed).
+  `stepfun/Step-5` gained `xhigh` and `max`, went from $0.05 to $0.10 cache-read,
+  and moved from `individual-go` to `individual-goat`; its public endpoints fell
+  from two to `/chat/completions` only. No other shared model changed an effort
+  level, context window, price or `zdr` flag.
+- `/messages` was added to the public endpoints of `deepseek/deepseek-v4-flash`,
+  `deepseek/deepseek-v4.1-flash`, `moonshotai/Kimi-K3` and `z-ai/glm-5.3-flash`.
+  Routing is unchanged: all four still advertise Chat Completions, which stays the
+  preferred route, so only the recorded endpoint list grew.
 
 ## Routing
 
@@ -52,6 +67,11 @@ fallback. The public list does not carry the field, so a public-only model is
 
 - 2026-11-24: 90 of 105 visible models are ZDR-capable; 15 are not.
   The merge forwards the flag unchanged and keeps it absent when unstated.
+- 2026-12-03: 93 of 108 visible models are ZDR-capable; 15 are not. The three
+  new visible ids (`amazon/ergo-1.0`, `minimax/minimax-m4`, `zai-org/GLM-5.4`)
+  all declare `zdr: true`; the renamed `stepfun/Step-5` keeps `zdr: false` from
+  `Step-5-Preview`. No existing flag flipped, so no model joined or left the
+  `ZDR_ALWAYS` pin.
 - Probed all 105 visible models with `x-cmd-zdr: 1` on their routed endpoint.
   Of the 15 models declaring `zdr: false`, 13 answered `422 cmd_zdr_no_providers`,
   `sakana/fugu-ultra` answered `403` (plan-gated, so not a ZDR verdict), and
