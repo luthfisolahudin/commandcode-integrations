@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
 	PACK_SCHEMA_VERSION,
 	definePack,
+	type HookContext,
 	type HttpQuotaAccount,
 	type HttpQuotaWindow,
 	type Pack,
@@ -70,6 +71,60 @@ test("fetchQuota attaches providerInstanceId fallback, aggregates, and validates
 			},
 		],
 	});
+});
+
+test("fetchQuota uses quotaAuth and falls back to auth when its key is absent", async () => {
+	const seen: string[] = [];
+	const pack = definePack({
+		schemaVersion: PACK_SCHEMA_VERSION,
+		id: "quota-auth",
+		name: "Quota Auth",
+		baseUrl: "https://api.example.test/v1",
+		auth: { kind: "bearer", apiKey: "model-key" },
+		quotaAuth: { kind: "bearer", apiKeyEnv: "TEST_QUOTA_KEY" },
+		discovery: { path: "/models" },
+		hooks: {
+			quota: async (context: HookContext) => {
+				seen.push(context.headers["Authorization"] ?? "none");
+				return [];
+			},
+		},
+	});
+
+	const previous = process.env.TEST_QUOTA_KEY;
+	try {
+		process.env.TEST_QUOTA_KEY = "management-key";
+		await fetchQuota(pack);
+		delete process.env.TEST_QUOTA_KEY;
+		await fetchQuota(pack);
+	} finally {
+		if (previous === undefined) delete process.env.TEST_QUOTA_KEY;
+		else process.env.TEST_QUOTA_KEY = previous;
+	}
+
+	assert.deepEqual(seen, ["Bearer management-key", "Bearer model-key"]);
+});
+
+test("an explicit keyless quotaAuth does not borrow the model key", async () => {
+	let seen = "unset";
+	const pack = definePack({
+		schemaVersion: PACK_SCHEMA_VERSION,
+		id: "quota-keyless",
+		name: "Quota Keyless",
+		baseUrl: "https://api.example.test/v1",
+		auth: { kind: "bearer", apiKey: "model-key" },
+		quotaAuth: { kind: "none" },
+		discovery: { path: "/models" },
+		hooks: {
+			quota: async (context: HookContext) => {
+				seen = context.headers["Authorization"] ?? "none";
+				return [];
+			},
+		},
+	});
+
+	await fetchQuota(pack);
+	assert.equal(seen, "none");
 });
 
 test("handleQuotaRequest enforces bearer token, method, and path", async () => {

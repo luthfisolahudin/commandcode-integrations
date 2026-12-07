@@ -93,3 +93,27 @@ test("a default thinking format must be one Pi can send", () => {
 	assert.throws(() => validatePack({ ...basePack(), defaultThinkingFormat: "claude-adaptive" }), /not a Pi format/);
 	assert.doesNotThrow(() => validatePack({ ...basePack(), defaultThinkingFormat: "openai" }));
 });
+
+test("quotaAuth needs a quota hook and valid key files", () => {
+	const quota = async () => [];
+	assert.throws(
+		() => validatePack({ ...basePack(), quotaAuth: { kind: "bearer", apiKeyEnv: "QUOTA_KEY" } }),
+		/quotaAuth requires hooks\.quota/,
+	);
+	assert.throws(
+		() =>
+			validatePack({
+				...basePack(),
+				hooks: { quota },
+				quotaAuth: { kind: "bearer", keyFiles: [{ path: " ", keys: ["apiKey"] }] },
+			}),
+		/quotaAuth\.keyFiles/,
+	);
+	assert.doesNotThrow(() =>
+		validatePack({
+			...basePack(),
+			hooks: { quota },
+			quotaAuth: { kind: "bearer", keyFiles: [{ path: "/tmp/quota.json", keys: ["apiKey"] }] },
+		}),
+	);
+});

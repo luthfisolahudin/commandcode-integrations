@@ -9,6 +9,7 @@ import {
 	type HttpQuotaWindow,
 	type HttpQuotaWindowKind,
 	type Pack,
+	type PackAuth,
 } from "@luthfisolahudin/ai-integrations-contract";
 
 import { authHeaders, DEFAULT_TIMEOUT_MS, resolveApiKey } from "./discover.ts";
@@ -56,12 +57,33 @@ function matchesBearer(header: string | undefined, token: string): boolean {
 	return timingSafeEqual(sha256(supplied), sha256(token));
 }
 
+/**
+ * `quotaAuth` overrides the model credential when it resolves a key; a missing
+ * key falls back to `auth`, while an explicit `kind: "none"` stays keyless.
+ */
+function resolveQuotaCredential(
+	pack: Pack,
+	override: string | undefined,
+): { apiKey?: string; auth?: PackAuth } {
+	const quotaAuth = pack.quotaAuth;
+	if (override !== undefined && override.length > 0) {
+		return { apiKey: pack.auth?.kind === "none" ? undefined : override, auth: pack.auth };
+	}
+	if (quotaAuth !== undefined) {
+		const apiKey = resolveApiKey({ ...pack, auth: quotaAuth });
+		if (apiKey !== undefined) return { apiKey, auth: quotaAuth };
+		if (quotaAuth.kind === "none") return { apiKey: undefined, auth: quotaAuth };
+	}
+	return { apiKey: resolveApiKey(pack), auth: pack.auth };
+}
+
 export async function fetchQuota(pack: Pack, options: QuotaOptions = {}): Promise<QuotaResult> {
 	if (pack.hooks?.quota === undefined) {
 		throw new Error(`${pack.id} does not implement quota reporting`);
 	}
 	const source: Pack = options.baseUrl === undefined ? pack : { ...pack, baseUrl: options.baseUrl };
-	const apiKey = source.auth?.kind === "none" ? undefined : options.apiKey?.trim() || resolveApiKey(source);
+	const { apiKey, auth } = resolveQuotaCredential(source, options.apiKey?.trim());
+	const authPack: Pack = auth === source.auth ? source : { ...source, auth };
 	const timeout = AbortSignal.timeout(options.timeoutMs ?? source.discovery.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 	const signal = options.signal === undefined ? timeout : AbortSignal.any([timeout, options.signal]);
 	const context: HookContext = {
@@ -70,7 +92,7 @@ export async function fetchQuota(pack: Pack, options: QuotaOptions = {}): Promis
 		headers: {
 			Accept: "application/json",
 			"User-Agent": source.discovery.userAgent ?? "ai-provider-integrations/0.1",
-			...authHeaders(source, apiKey),
+			...authHeaders(authPack, apiKey),
 			...source.discovery.headers,
 		},
 		signal,

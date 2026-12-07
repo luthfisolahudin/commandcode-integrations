@@ -3,7 +3,7 @@ import type { ModelFacts, NormalizedModel, RawRecord } from "./record.ts";
 import { PI_THINKING_FORMATS } from "./thinking.ts";
 
 /** Bump when a pack needs new fields or renamed hooks. `provider-doctor` checks it. */
-export const PACK_SCHEMA_VERSION = 3;
+export const PACK_SCHEMA_VERSION = 4;
 
 /**
  * Dotted-path aliases: where this provider puts each fact, most specific first.
@@ -91,6 +91,17 @@ export interface HostHints {
 	};
 }
 
+export interface PackAuth {
+	kind: "bearer" | "none";
+	apiKeyEnv?: string;
+	apiKey?: string;
+	/**
+	 * JSON files to read a key from when the environment has none, in order.
+	 * Each file is read as `{ apiKey }` or `{ apiKeys: [first] }`.
+	 */
+	keyFiles?: { path: string; keys: ("apiKey" | "apiKeys")[] }[];
+}
+
 export interface Pack {
 	schemaVersion: number;
 	id: string;
@@ -98,16 +109,12 @@ export interface Pack {
 	baseUrl: string;
 	/** Wire API for every model unless `hooks.route` says otherwise. */
 	api?: string;
-	auth?: {
-		kind: "bearer" | "none";
-		apiKeyEnv?: string;
-		apiKey?: string;
-		/**
-		 * JSON files to read a key from when the environment has none, in order.
-		 * Each file is read as `{ apiKey }` or `{ apiKeys: [first] }`.
-		 */
-		keyFiles?: { path: string; keys: ("apiKey" | "apiKeys")[] }[];
-	};
+	auth?: PackAuth;
+	/**
+	 * Credential for `hooks.quota` when account reads use a separate key.
+	 * Falls back to `auth` when unset, or when its key is absent.
+	 */
+	quotaAuth?: PackAuth;
 	discovery: DiscoverySpec;
 	fields?: FieldAliases;
 	filter?: FilterSpec;
@@ -180,10 +187,11 @@ export function validatePack(pack: Pack): void {
 			}
 		}
 	}
-	for (const file of pack.auth?.keyFiles ?? []) {
-		if (file.path.trim().length === 0) throw new Error(`pack "${pack.id}": auth.keyFiles needs a path`);
-		if (file.keys.length === 0) throw new Error(`pack "${pack.id}": auth.keyFiles needs at least one key field`);
+	if (pack.quotaAuth !== undefined && pack.hooks?.quota === undefined) {
+		throw new Error(`pack "${pack.id}": quotaAuth requires hooks.quota`);
 	}
+	validateAuthFiles(pack.id, "auth", pack.auth);
+	validateAuthFiles(pack.id, "quotaAuth", pack.quotaAuth);
 	if (pack.defaultThinkingFormat !== undefined && !PI_THINKING_FORMATS.has(pack.defaultThinkingFormat)) {
 		throw new Error(`pack "${pack.id}": defaultThinkingFormat "${pack.defaultThinkingFormat}" is not a Pi format`);
 	}
@@ -202,6 +210,15 @@ export function validatePack(pack: Pack): void {
 			new RegExp(pack.filter.nonChatPattern);
 		} catch {
 			throw new Error(`pack "${pack.id}": filter.nonChatPattern is not a valid regex`);
+		}
+	}
+}
+
+function validateAuthFiles(packId: string, field: "auth" | "quotaAuth", auth: PackAuth | undefined): void {
+	for (const file of auth?.keyFiles ?? []) {
+		if (file.path.trim().length === 0) throw new Error(`pack "${packId}": ${field}.keyFiles needs a path`);
+		if (file.keys.length === 0) {
+			throw new Error(`pack "${packId}": ${field}.keyFiles needs at least one key field`);
 		}
 	}
 }
